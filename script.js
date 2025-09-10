@@ -1,26 +1,21 @@
 let currentSong = new Audio();
-let songs
-let currFolder
-let folder
+let songs;
+let currFolder;
+
 function secondsToMinutesSeconds(seconds) {
     if (isNaN(seconds) || seconds < 0) {
         return "00:00";
     }
-
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = Math.floor(seconds % 60);
-
     const formattedMinutes = String(minutes).padStart(2, '0');
     const formattedSeconds = String(remainingSeconds).padStart(2, '0');
-
     return `${formattedMinutes}:${formattedSeconds}`;
 }
-
 
 async function getsongs(folder) {
     currFolder = folder;
     let a = await fetch(`${folder}/`);
-    // let a = await fetch(`/${folder}/`);
     let response = await a.text();
     let div = document.createElement("div");
     div.innerHTML = response;
@@ -29,15 +24,15 @@ async function getsongs(folder) {
     for (let index = 0; index < as.length; index++) {
         const element = as[index];
         if (element.href.endsWith(".mp3")) {
-            songs.push(element.href.split(`/${folder}/`)[1].replaceAll("/", ""))
+            songs.push(element.href.split(`/${folder}/`)[1].replaceAll("/", ""));
         }
     }
 
     //show all the songs in playlist
-    let songUL = document.querySelector(".songList").getElementsByTagName("ul")[0]
-    songUL.innerHTML = ""
+    let songUL = document.querySelector(".songList").getElementsByTagName("ul")[0];
+    songUL.innerHTML = "";
     for (const song of songs) {
-        songUL.innerHTML = songUL.innerHTML + `<li> <img class="invert" src="music.svg" alt="">
+        songUL.innerHTML += `<li> <img class="invert" src="music.svg" alt="">
          <div class="info">
          <div>${song.replaceAll("%20", " ").replaceAll("/", "").replaceAll("%5D", "").replaceAll("%5B", "")}</div>
          <div>Song Artist</div>
@@ -49,64 +44,50 @@ async function getsongs(folder) {
      </li>`;
     }
 
-    // atttach an event listner to each song
+    // attach an event listener to each song
     Array.from(document.querySelector(".songList").getElementsByTagName("li")).forEach(e => {
         e.addEventListener("click", element => {
-            ////console.log(e.querySelector(".info").firstElementChild.innerHTML)
-            playmusic(e.querySelector(".info").firstElementChild.innerHTML.trim())
-        })
-    })
+            playmusic(e.querySelector(".info").firstElementChild.innerHTML.trim());
+        });
+    });
 
-    return songs
+    return songs;
 }
 
 const playmusic = (track, pause = false) => {
-    // let audio = new Audio(track)
-
-    currentSong.src = `/${currFolder}/` + track
-
+    currentSong.src = `/${currFolder}/` + track;
     if (!pause) {
-        currentSong.play()
-        play.src = "pause.svg"
-        document.querySelector(".songinfo").innerHTML = decodeURI(track)  ///display song name
-
-        // Save the current song information in localStorage
+        currentSong.play();
+        play.src = "pause.svg";
+        document.querySelector(".songinfo").innerHTML = decodeURI(track);
         localStorage.setItem("lastPlayedSong", track);
     }
+    document.querySelector(".songtime").innerHTML = "00:00/00:00";
+};
 
-    document.querySelector(".songtime").innerHTML = "00:00/00:00"   ///display initial song time i.e. 00:00/00:00
-}
-
-
-//function to retrieve the last played song from the local storage of browser
 const displayLastPlayedSongInfo = () => {
-    const lastPlayedSong = localStorage.getItem("lastPlayedSong")
-    playmusic(lastPlayedSong, true); // Start with pause=true to set the audio source
-    document.querySelector(".songinfo").innerHTML = decodeURI(lastPlayedSong)
-}
+    const lastPlayedSong = localStorage.getItem("lastPlayedSong");
+    if (lastPlayedSong && currFolder) {
+        playmusic(lastPlayedSong, true);
+        document.querySelector(".songinfo").innerHTML = decodeURI(lastPlayedSong);
+    }
+};
 
 async function displayAlbums() {
-    let a = await fetch(`songs/`)
+    let a = await fetch(`songs/`);
     let response = await a.text();
     let div = document.createElement("div");
     div.innerHTML = response;
-    let anchors = div.getElementsByTagName("a")
-    let cardContainer = document.querySelector(".cardContainer")
-    let array = Array.from(anchors)
+    let anchors = div.getElementsByTagName("a");
+    let cardContainer = document.querySelector(".cardContainer");
+    let array = Array.from(anchors);
     for (let index = 0; index < array.length; index++) {
         const e = array[index];
-
-
-        ////console.log(e.href)
         if (e.href.includes("/songs/")) {
-            //console.log(e.href.split("/").slice(-2)[1])
-            let folder = e.href.split("/").slice(-2)[1]; // Get the folder name
-            //get the metadaata of the folder
-            let a = await fetch(`songs/${folder}/info.json`)
+            let folder = e.href.split("/").slice(-2)[1];
+            let a = await fetch(`songs/${folder}/info.json`);
             let response = await a.json();
-            //console.log(response)
-
-            cardContainer.innerHTML = cardContainer.innerHTML + `<div data-folder="${folder}" class="card rounded">
+            cardContainer.innerHTML += `<div data-folder="${folder}" class="card rounded">
             <div class="play">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
                     xmlns="http://www.w3.org/2000/svg">
@@ -119,142 +100,86 @@ async function displayAlbums() {
             <img src="songs/${folder}/cover.jpeg" alt="" />
             <h2>${response.title}</h2>
             <p>${response.description}</p>
-        </div>`
+        </div>`;
 
             // load the playlist whenever card is clicked 
             Array.from(document.getElementsByClassName("card")).forEach(e => {
-                //console.log(e)
                 e.addEventListener("click", async item => {
-                    songs = await getsongs(`songs/${item.currentTarget.dataset.folder}`)
-                    
-                    document.querySelector(".left").style.left = 0+ "%"
-                })
-            })
-
+                    songs = await getsongs(`songs/${item.currentTarget.dataset.folder}`);
+                    document.querySelector(".left").style.left = "0%";
+                });
+            });
         }
     }
-
 }
-
-
 
 async function main() {
-
-
-
-    displayAlbums()
-    //get the list of all songs
-    songs = await getsongs("songs/${folder}")
-    ////console.log(songs)
-
-
+    await displayAlbums();
+    // Don't call getsongs here; let user select an album/card
 }
 
-// attach event listner to play, next and previous
+// attach event listener to play, next and previous
 play.addEventListener("click", () => {
     if (currentSong.paused) {
-        currentSong.play()
-        play.src = "pause.svg"
+        currentSong.play();
+        play.src = "pause.svg";
+    } else {
+        currentSong.pause();
+        play.src = "play.svg";
     }
-    else {
-        currentSong.pause()
-        play.src = "play.svg"
-    }
-})
+});
 
-//listen for time update event
 currentSong.addEventListener("timeupdate", () => {
-    //console.log(currentSong.currentTime, currentSong.duration)
-    document.querySelector(".songtime").innerHTML = `${secondsToMinutesSeconds(currentSong.currentTime)}/${secondsToMinutesSeconds(currentSong.duration)}`
-    document.querySelector(".circle").style.left = currentSong.currentTime / currentSong.duration * 100 + "%"
-})
+    document.querySelector(".songtime").innerHTML = `${secondsToMinutesSeconds(currentSong.currentTime)}/${secondsToMinutesSeconds(currentSong.duration)}`;
+    document.querySelector(".circle").style.left = (currentSong.currentTime / currentSong.duration * 100) + "%";
+});
 
-//add an event listner to seekbar
 document.querySelector(".seekbar").addEventListener("click", e => {
-    let percent = (e.offsetX / e.target.getBoundingClientRect().width) * 100
-    document.querySelector(".circle").style.left = percent + "%"
-    currentSong.currentTime = ((currentSong.duration) * percent) / 100
-})
+    let percent = (e.offsetX / e.target.getBoundingClientRect().width) * 100;
+    document.querySelector(".circle").style.left = percent + "%";
+    currentSong.currentTime = ((currentSong.duration) * percent) / 100;
+});
 
-//add event listner to hamburger
 document.querySelector(".hamburger").addEventListener("click", e => {
-    document.querySelector(".left").style.left = 0 + "%"
+    document.querySelector(".left").style.left = "0%";
+});
 
-})
-
-
-// Function to hide or show the close button based on viewport width
 function toggleCloseButtonVisibility() {
     const closeButton = document.querySelector(".close");
     if (window.innerWidth > 768) {
-        closeButton.style.display = "none"; // Hide the close button
+        closeButton.style.display = "none";
     } else {
-        closeButton.style.display = "block"; // Show the close button
+        closeButton.style.display = "block";
     }
 }
 
-//event listner to close hamburger
 document.querySelector(".close").addEventListener("click", e => {
-    document.querySelector(".left").style.left = -150 + "%"
-})
+    document.querySelector(".left").style.left = "-150%";
+});
 
-// Listen for changes in viewport width
 window.addEventListener("resize", toggleCloseButtonVisibility);
-
-// Initial call to set close button visibility when the page loads
 toggleCloseButtonVisibility();
 
-//add event listner to previous 
 previous.addEventListener("click", () => {
-    //console.log(currentSong.src)
-    //console.log(currentSong.src.split("/")[4])
-    //  //console.log(songs)
-    // //console.log(songs.indexOf(currentSong.src.split("/")[4]))
-    currentSong.pause()
-    // Get the index of the current song in the songs array
+    currentSong.pause();
     const currentIndex = songs.indexOf(currentSong.src.split("/").slice(-1)[0]);
-    // Calculate the index of the previous song
-    ////   const previousIndex = (currentIndex - 1 + songs.length) % songs.length;
-    //play prev song
-    ////   if(currentIndex!=0){
-    ////   playmusic(songs[previousIndex])
-    ////   }
-    ////console.log(currentIndex)
     if ((currentIndex - 1) >= 0) {
-        playmusic(songs[currentIndex - 1])
+        playmusic(songs[currentIndex - 1]);
     }
-    ////console.log(currentSong.src.split("/").slice(-1)[0])
-})
+});
 
-//add event listner to next 
 next.addEventListener("click", () => {
-    currentSong.pause()
-    // Get the index of the current song in the songs array
+    currentSong.pause();
     const currentIndex = songs.indexOf(currentSong.src.split("/").slice(-1)[0]);
-    //get the index of next song
-    //// const nextIndex = (currentIndex+1)%songs.length
-    //play next song
-    //// if(currentIndex!=songs.length-1){
-    ////     playmusic(songs[nextIndex])
-    //// }
     if ((currentIndex + 1) < songs.length) {
-        playmusic(songs[currentIndex + 1])
+        playmusic(songs[currentIndex + 1]);
     }
+});
 
-})
-
-//add event listner to volume
 document.querySelector(".range").getElementsByTagName("input")[0].addEventListener("change", (e) => {
-    //console.log(e,e.target,e.target.value)
-    currentSong.volume = parseInt(e.target.value) / 100
-})
+    currentSong.volume = parseInt(e.target.value) / 100;
+});
 
+main();
 
-
-
-
-main()
-
-// Call function when the page is loaded to display the last played song info
 window.onload = displayLastPlayedSongInfo;
-
